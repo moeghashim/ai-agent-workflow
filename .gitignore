@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+build/
+*.log
+
+# Project-specific (when used in a project)
+docs/prds/*.md
+docs/tasks/*.md
+!docs/prds/.gitkeep
+!docs/tasks/.gitkeep

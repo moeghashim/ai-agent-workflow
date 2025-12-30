@@ -1,0 +1,76 @@
+#!/bin/bash
+# committer - Structured commit helper
+# Usage: ./scripts/committer "type(scope): message" file1 file2 ...
+
+set -e
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+# Help
+if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+    echo "Usage: ./scripts/committer \"type(scope): message\" file1 [file2 ...]"
+    echo ""
+    echo "Types: feat | fix | refactor | docs | style | test | chore | perf | ci | build"
+    echo ""
+    echo "Examples:"
+    echo "  ./scripts/committer \"feat(auth): add OAuth login\" src/auth.ts"
+    echo "  ./scripts/committer \"fix(api): handle errors\" src/api/route.ts src/lib/errors.ts"
+    exit 0
+fi
+
+# Validate arguments
+if [ $# -lt 2 ]; then
+    echo -e "${RED}Error: Not enough arguments${NC}"
+    echo "Usage: ./scripts/committer \"type(scope): message\" file1 [file2 ...]"
+    echo "Run with --help for more info"
+    exit 1
+fi
+
+COMMIT_MSG="$1"
+shift
+FILES=("$@")
+
+# Validate commit message format
+if ! echo "$COMMIT_MSG" | grep -qE "^(feat|fix|refactor|docs|style|test|chore|perf|ci|build)(\([a-z0-9-]+\))?: .+"; then
+    echo -e "${YELLOW}Warning: Message doesn't follow Conventional Commits${NC}"
+    echo "Expected: type(scope): description"
+    echo "Got: $COMMIT_MSG"
+    read -p "Continue anyway? (y/N) " -n 1 -r
+    echo
+    [[ ! $REPLY =~ ^[Yy]$ ]] && exit 1
+fi
+
+# Check files exist
+echo -e "${YELLOW}Checking files...${NC}"
+for file in "${FILES[@]}"; do
+    if [ ! -e "$file" ]; then
+        echo -e "${RED}Error: File not found: $file${NC}"
+        exit 1
+    fi
+    echo "  ✓ $file"
+done
+
+# Stage files
+echo -e "${YELLOW}Staging files...${NC}"
+git add "${FILES[@]}"
+
+# Show changes
+echo -e "${YELLOW}Changes to commit:${NC}"
+git diff --cached --stat
+
+# Confirm
+echo ""
+echo -e "${GREEN}Message:${NC} $COMMIT_MSG"
+read -p "Commit? (Y/n) " -n 1 -r
+echo
+
+[[ $REPLY =~ ^[Nn]$ ]] && echo "Aborted." && exit 1
+
+# Commit
+git commit -m "$COMMIT_MSG"
+
+echo -e "${GREEN}✓ Committed${NC}"
+git log -1 --oneline
